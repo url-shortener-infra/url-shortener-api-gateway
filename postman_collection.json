@@ -1,0 +1,488 @@
+{
+  "info": {
+    "name": "URL Shortener - TCC MBA",
+    "description": "Coleção para o sistema de encurtamento de URLs",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "gateway_url",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "shortener_url",
+      "value": "http://localhost:3001",
+      "type": "string"
+    },
+    {
+      "key": "redirect_url",
+      "value": "http://localhost:3002",
+      "type": "string"
+    },
+    {
+      "key": "short_code",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "API Gateway",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway_url}}/health",
+              "host": ["{{gateway_url}}"],
+              "path": ["health"]
+            },
+            "description": "Verifica a saúde do gateway e dos serviços downstream"
+          }
+        },
+        {
+          "name": "Info",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway_url}}/info",
+              "host": ["{{gateway_url}}"],
+              "path": ["info"]
+            },
+            "description": "Informações sobre o API Gateway"
+          }
+        },
+        {
+          "name": "Criar URL Curta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.data && jsonData.data.shortCode) {",
+                  "    pm.collectionVariables.set('short_code', jsonData.data.shortCode);",
+                  "    console.log('Short code salvo: ' + jsonData.data.shortCode);",
+                  "}",
+                  "",
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('Response has shortCode', function () {",
+                  "    pm.expect(jsonData.data).to.have.property('shortCode');",
+                  "});",
+                  "",
+                  "pm.test('Response has shortUrl', function () {",
+                  "    pm.expect(jsonData.data).to.have.property('shortUrl');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"url\": \"https://www.google.com\"\n}"
+            },
+            "url": {
+              "raw": "{{gateway_url}}/v1/shorten",
+              "host": ["{{gateway_url}}"],
+              "path": ["v1", "shorten"]
+            },
+            "description": "Cria uma nova URL encurtada"
+          }
+        },
+        {
+          "name": "Criar URL com Código Personalizado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('Custom code matches', function () {",
+                  "    pm.expect(jsonData.data.shortCode).to.eql('meulink');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"url\": \"https://www.github.com\",\n    \"customCode\": \"meulink\"\n}"
+            },
+            "url": {
+              "raw": "{{gateway_url}}/v1/shorten",
+              "host": ["{{gateway_url}}"],
+              "path": ["v1", "shorten"]
+            },
+            "description": "Cria uma URL encurtada com código personalizado"
+          }
+        },
+        {
+          "name": "Criar URL com Expiração",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"url\": \"https://www.example.com\",\n    \"expiresAt\": \"2026-12-31T23:59:59Z\"\n}"
+            },
+            "url": {
+              "raw": "{{gateway_url}}/v1/shorten",
+              "host": ["{{gateway_url}}"],
+              "path": ["v1", "shorten"]
+            },
+            "description": "Cria uma URL encurtada com data de expiração"
+          }
+        },
+        {
+          "name": "Buscar Info da URL",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.test('Response has clickCount', function () {",
+                  "    pm.expect(jsonData.data).to.have.property('clickCount');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway_url}}/v1/urls/{{short_code}}",
+              "host": ["{{gateway_url}}"],
+              "path": ["v1", "urls", "{{short_code}}"]
+            },
+            "description": "Busca informações e estatísticas da URL"
+          }
+        },
+        {
+          "name": "Redirecionar URL",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 302 (redirect)', function () {",
+                  "    pm.response.to.have.status(302);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway_url}}/{{short_code}}",
+              "host": ["{{gateway_url}}"],
+              "path": ["{{short_code}}"]
+            },
+            "description": "Redireciona para a URL original (desabilite 'Follow Redirects' para ver o 302)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Shortener Service (Direto)",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{shortener_url}}/v1/health",
+              "host": ["{{shortener_url}}"],
+              "path": ["v1", "health"]
+            }
+          }
+        },
+        {
+          "name": "Criar URL",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.data && jsonData.data.shortCode) {",
+                  "    pm.collectionVariables.set('short_code', jsonData.data.shortCode);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"url\": \"https://www.netflix.com\"\n}"
+            },
+            "url": {
+              "raw": "{{shortener_url}}/v1/shorten",
+              "host": ["{{shortener_url}}"],
+              "path": ["v1", "shorten"]
+            }
+          }
+        },
+        {
+          "name": "Buscar URL",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{shortener_url}}/v1/urls/{{short_code}}",
+              "host": ["{{shortener_url}}"],
+              "path": ["v1", "urls", "{{short_code}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Redirect Service (Direto)",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{redirect_url}}/health",
+              "host": ["{{redirect_url}}"],
+              "path": ["health"]
+            }
+          }
+        },
+        {
+          "name": "Estatísticas da URL",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{redirect_url}}/stats/{{short_code}}",
+              "host": ["{{redirect_url}}"],
+              "path": ["stats", "{{short_code}}"]
+            }
+          }
+        },
+        {
+          "name": "Redirecionar",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{redirect_url}}/{{short_code}}",
+              "host": ["{{redirect_url}}"],
+              "path": ["{{short_code}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Testes de Erro",
+      "item": [
+        {
+          "name": "URL Inválida",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"url\": \"url-invalida\"\n}"
+            },
+            "url": {
+              "raw": "{{gateway_url}}/v1/shorten",
+              "host": ["{{gateway_url}}"],
+              "path": ["v1", "shorten"]
+            }
+          }
+        },
+        {
+          "name": "URL Não Encontrada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 404', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway_url}}/codigoinexistente123",
+              "host": ["{{gateway_url}}"],
+              "path": ["codigoinexistente123"]
+            }
+          }
+        },
+        {
+          "name": "Código Duplicado",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// Primeiro cria uma URL com código 'duplicado'",
+                  "pm.sendRequest({",
+                  "    url: pm.collectionVariables.get('gateway_url') + '/v1/shorten',",
+                  "    method: 'POST',",
+                  "    header: { 'Content-Type': 'application/json' },",
+                  "    body: {",
+                  "        mode: 'raw',",
+                  "        raw: JSON.stringify({ url: 'https://first.com', customCode: 'duplicado' })",
+                  "    }",
+                  "}, function (err, res) {",
+                  "    console.log('Primeira URL criada');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 409 (conflict)', function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"url\": \"https://second.com\",\n    \"customCode\": \"duplicado\"\n}"
+            },
+            "url": {
+              "raw": "{{gateway_url}}/v1/shorten",
+              "host": ["{{gateway_url}}"],
+              "path": ["v1", "shorten"]
+            }
+          }
+        },
+        {
+          "name": "Campo URL Faltando",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"customCode\": \"semurl\"\n}"
+            },
+            "url": {
+              "raw": "{{gateway_url}}/v1/shorten",
+              "host": ["{{gateway_url}}"],
+              "path": ["v1", "shorten"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
